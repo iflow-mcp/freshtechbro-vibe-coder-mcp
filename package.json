@@ -1,5 +1,5 @@
 {
-  "name": "vibe-coder-mcp",
+  "name": "@iflow-mcp/freshtechbro-vibe-coder-mcp",
   "version": "0.3.5",
   "description": "Production-ready MCP server with complete agent integration, multi-transport support, and comprehensive development automation tools for AI-assisted workflows.",
   "main": "build/index.js",
@@ -167,8 +167,7 @@
     "node": ">=20.0.0"
   },
   "bin": {
-    "vibe-coder-mcp": "./build/unified-cli.js",
-    "vibe": "./build/unified-cli.js"
+    "iflow-mcp_freshtechbro-vibe-coder-mcp": "./build/unified-cli.js"
   },
   "files": [
     "build/**/*",

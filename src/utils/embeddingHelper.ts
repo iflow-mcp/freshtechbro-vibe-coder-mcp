@@ -14,8 +14,14 @@ class EmbeddingPipeline {
   static model = 'Xenova/all-MiniLM-L6-v2';
   // Use the specific pipeline type returned for feature-extraction
   static instance: FeatureExtractionPipeline | null = null;
+  static initializationFailed: boolean = false;
 
-  static async getInstance(progress_callback: ProgressCallback | null = null): Promise<FeatureExtractionPipeline> {
+  static async getInstance(progress_callback: ProgressCallback | null = null): Promise<FeatureExtractionPipeline | null> {
+    // Return null if initialization already failed
+    if (this.initializationFailed) {
+      return null;
+    }
+    
     if (this.instance === null) {
       logger.info(`Loading embedding model: ${this.model}`);
       try {
@@ -29,17 +35,14 @@ class EmbeddingPipeline {
         this.instance = await pipeline(this.task, this.model, options) as FeatureExtractionPipeline;
         logger.info(`Embedding model ${this.model} loaded successfully.`);
       } catch (error) {
-         logger.error({ err: error }, `Failed to load embedding model ${this.model}`);
-         throw error; // Re-throw after logging
+         logger.error({ err: error }, `Failed to load embedding model ${this.model} - embedding features will be disabled`);
+         // Mark as failed to avoid repeated attempts
+         this.initializationFailed = true;
+         // Don't throw error, just return null to disable embedding features
+         return null;
       } // End try-catch
     } // End if (this.instance === null)
 
-    // Ensure instance is not null before returning, although TS should catch this if it could be null
-    if (!this.instance) {
-        // This case should theoretically not happen if the pipeline call succeeds or throws
-        logger.error('Embedding pipeline instance is unexpectedly null after initialization attempt.');
-        throw new Error('Failed to initialize embedding pipeline instance.');
-    }
     return this.instance;
   } // End static async getInstance
 } // End class EmbeddingPipeline
@@ -55,7 +58,14 @@ class EmbeddingPipeline {
 export async function generateEmbedding(text: string): Promise<number[]> {
   logger.debug(`Generating embedding for text: "${text.substring(0, 50)}..."`);
   try {
-    const extractor: FeatureExtractionPipeline = await EmbeddingPipeline.getInstance();
+    const extractor: FeatureExtractionPipeline | null = await EmbeddingPipeline.getInstance();
+    
+    // Return empty array if extractor is null (model loading failed)
+    if (!extractor) {
+      logger.debug('Embedding model not available, returning empty vector');
+      return [];
+    }
+    
     // Generate embedding using the pipeline
     const output = await extractor(text, { pooling: 'mean', normalize: true });
 
